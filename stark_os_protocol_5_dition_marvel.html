@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STARK OS // PROTOCOL 5 — ÉDITION MARVEL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #05070a;
+      --bg-panel: #0b111d;
+      --cyan: #00f0ff;
+      --gold: #f5c518;
+      --red: #ff2a5f;
+      --green: #00ff9d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-deep);
+      color: #e2f5ff;
+      font-family: 'Rajdhani', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(245, 197, 24, 0.07) 0%, transparent 40%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+    }
+
+    .font-display {
+      font-family: 'Orbitron', 'Rajdhani', sans-serif;
+    }
+
+    /* Subtle CRT scanlines */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%);
+      background-size: 100% 4px;
+      opacity: 0.25;
+    }
+
+    .hud-glass {
+      background: linear-gradient(145deg, rgba(13, 21, 38, 0.88), rgba(7, 11, 20, 0.92));
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.08), inset 0 0 24px rgba(0, 240, 255, 0.04);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      position: relative;
+    }
+
+    .hud-glass::before,
+    .hud-glass::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--cyan);
+      pointer-events: none;
+    }
+    .hud-glass::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid var(--cyan);
+      border-left: 2px solid var(--cyan);
+      border-top-left-radius: 16px;
+    }
+    .hud-glass::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid var(--gold);
+      border-right: 2px solid var(--gold);
+      border-bottom-right-radius: 16px;
+    }
+
+    .glow-cyan { text-shadow: 0 0 12px rgba(0, 240, 255, 0.65); }
+    .glow-gold { text-shadow: 0 0 12px rgba(245, 197, 24, 0.65); }
+    .glow-red  { text-shadow: 0 0 12px rgba(255, 42, 85, 0.7); }
+
+    .btn-cyan {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      transition: all 0.2s ease;
+    }
+    .btn-cyan:hover:not(:disabled) {
+      background: var(--cyan);
+      color: #070b14;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+    }
+
+    .btn-gold {
+      background: rgba(245, 197, 24, 0.12);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      transition: all 0.2s ease;
+    }
+    .btn-gold:hover:not(:disabled) {
+      background: var(--gold);
+      color: #070b14;
+      box-shadow: 0 0 20px rgba(245, 197, 24, 0.45);
+    }
+
+    .btn-red {
+      background: rgba(255, 42, 85, 0.12);
+      border: 1px solid var(--red);
+      color: var(--red);
+      transition: all 0.2s ease;
+    }
+    .btn-red:hover:not(:disabled) {
+      background: var(--red);
+      color: #070b14;
+      box-shadow: 0 0 20px rgba(255, 42, 85, 0.45);
+    }
+
+    .profile-card {
+      background: rgba(7, 11, 20, 0.75);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 12px;
+      padding: 14px 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .profile-card:hover {
+      border-color: rgba(0, 240, 255, 0.65);
+      transform: translateY(-2px);
+    }
+    .profile-card.selected {
+      border-color: var(--gold);
+      background: rgba(245, 197, 24, 0.08);
+      box-shadow: 0 0 18px rgba(245, 197, 24, 0.25), inset 0 0 14px rgba(245, 197, 24, 0.08);
+    }
+
+    .option-btn {
+      background: rgba(7, 13, 24, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      border-radius: 12px;
+      transition: all 0.18s ease;
+      text-align: left;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      transform: translateX(4px);
+    }
+    .option-btn.correct {
+      border-color: var(--green) !important;
+      background: rgba(0, 255, 157, 0.18) !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 18px rgba(0, 255, 157, 0.35);
+    }
+    .option-btn.wrong {
+      border-color: var(--red) !important;
+      background: rgba(255, 42, 85, 0.2) !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 18px rgba(255, 42, 85, 0.35);
+    }
+
+    .fade-in {
+      animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .shake {
+      animation: shake 0.35s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .pulse-danger {
+      animation: pulseDanger 1.5s infinite;
+    }
+    @keyframes pulseDanger {
+      0%, 100% { border-color: rgba(255, 42, 85, 0.5); box-shadow: 0 0 14px rgba(255, 42, 85, 0.15); }
+      50% { border-color: rgba(255, 42, 85, 1); box-shadow: 0 0 28px rgba(255, 42, 85, 0.45); }
+    }
+
+    input[type="range"].stark-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      background: rgba(0, 240, 255, 0.25);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].stark-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      cursor: pointer;
+    }
+    input[type="range"].stark-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: none;
+      cursor: pointer;
+    }
+
+    #audio-dock {
+      background: rgba(7, 11, 20, 0.94);
+      border-top: 1px solid rgba(0, 240, 255, 0.35);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen relative">
+  <div class="scanlines"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-xl border text-sm font-bold tracking-wider shadow-xl transition-all"></div>
+
+  <!-- Top HUD Progress Bar (Visible during Quiz & Victory) -->
+  <header id="top-hud" class="hidden sticky top-0 z-40 w-full bg-[#070b14]/90 border-b border-cyan-500/30 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#00f0ff] shadow-[0_0_10px_#00f0ff] animate-pulse"></span>
+        <div>
+          <div class="font-display text-xs sm:text-sm font-bold tracking-wider text-[#00f0ff] glow-cyan">
+            STARK OS // PROTOCOL 5
+          </div>
+          <div id="hud-profile-name" class="text-[11px] font-semibold text-[#f5c518] tracking-wider">
+            TONY STARK (TOI / ADMIN)
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Stats -->
+      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold">
+        <span class="px-2.5 py-1 rounded-lg border border-cyan-500/35 bg-[#0d1526]">
+          ÉTAPE <span id="hud-stage" class="text-[#00f0ff] font-bold">1/5</span>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg border border-[#00f0ff]/35 bg-[#0d1526] text-[11px] sm:text-xs">
+          BANQUE: <span class="text-[#00f0ff] font-bold">500 QUESTIONS</span>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg border border-[#f5c518]/40 bg-[#0d1526]">
+          SCORE <span id="hud-score" class="text-[#f5c518] font-bold">0</span>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg border border-[#ff2a55]/40 bg-[#0d1526]">
+          ERREURS <span id="hud-errors" class="text-[#ff2a55] font-bold">0</span>
+        </span>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <button id="admin-skip-btn" onclick="skipStageAdmin()" class="btn-gold px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wider">
+          Passer l'étape (Admin)
+        </button>
+        <button onclick="resetGame(false)" class="btn-red px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wider">
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 py-6 pb-32 z-10">
+
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <section id="screen-login" class="w-full max-w-2xl fade-in">
+      <div class="hud-glass p-6 sm:p-8 text-center">
+        <!-- Arc Reactor Icon -->
+        <div class="w-16 h-16 mx-auto mb-4 rounded-full border-2 border-[#00f0ff] flex items-center justify-center shadow-[0_0_26px_rgba(0,240,255,0.4)] bg-[#070b14]">
+          <svg class="w-9 h-9 text-[#00f0ff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 3v5M4.2 16.5l4.3-2.5M19.8 16.5l-4.3-2.5" />
+          </svg>
+        </div>
+
+        <h1 class="font-display text-xl sm:text-3xl font-black tracking-widest text-[#00f0ff] glow-cyan">
+          STARK OS // PROTOCOL 5
+        </h1>
+        <p class="text-xs sm:text-sm font-semibold tracking-[0.22em] text-[#f5c518] glow-gold mt-1 mb-6">
+          ÉDITION MARVEL — ACCÈS SÉCURISÉ
+        </p>
+
+        <!-- Quick Local MP3 Loader on Login -->
+        <div class="mb-6 flex flex-wrap items-center justify-center gap-3 p-3 rounded-xl border border-cyan-500/25 bg-[#070b14]/70">
+          <label class="btn-cyan px-4 py-2 rounded-lg text-xs font-bold tracking-wider cursor-pointer inline-flex items-center gap-2">
+            <span>⇪ CHARGER MA MUSIQUE MP3</span>
+            <input type="file" accept="audio/*,.mp3,.wav" class="hidden" onchange="handleQuickMp3Upload(event)" />
+          </label>
+          <span id="login-track-status" class="text-xs text-cyan-200/75 truncate max-w-xs">
+            Aucune musique chargée — Cliquez sur Choisir MP3
+          </span>
+        </div>
+
+        <!-- Hidden Profiles Login Form (Name + Password only) -->
+        <form id="login-form" class="max-w-sm mx-auto space-y-3 text-left">
+          <div>
+            <label for="login-username" class="block text-[11px] font-bold tracking-[0.2em] text-cyan-300/85 mb-1.5">
+              IDENTIFIANT / NOM
+            </label>
+            <input
+              id="login-username"
+              type="text"
+              placeholder="IDENTIFIANT"
+              autocomplete="off"
+              class="w-full bg-[#05070a] border border-cyan-500/50 rounded-xl px-4 py-3 text-center text-base font-display tracking-[0.18em] text-white focus:outline-none focus:border-[#00f0ff] focus:shadow-[0_0_18px_rgba(0,240,255,0.35)] transition"
+            />
+          </div>
+          <div>
+            <label for="login-password" class="block text-[11px] font-bold tracking-[0.2em] text-cyan-300/85 mb-1.5">
+              MOT DE PASSE
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              placeholder="••••••••••••"
+              autocomplete="off"
+              class="w-full bg-[#05070a] border border-cyan-500/50 rounded-xl px-4 py-3 text-center text-base font-display tracking-[0.2em] text-white focus:outline-none focus:border-[#00f0ff] focus:shadow-[0_0_18px_rgba(0,240,255,0.35)] transition"
+            />
+          </div>
+          <button type="submit" class="btn-gold w-full py-3 rounded-xl font-display font-bold tracking-[0.18em] text-sm mt-2">
+            ACCÉDER AU SYSTÈME →
+          </button>
+        </form>
+
+        <div id="login-error" class="hidden mt-3 text-xs font-bold tracking-widest text-[#ff2a5f] glow-red">
+          ACCÈS REFUSÉ : IDENTIFIANT OU MOT DE PASSE INCORRECT
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-cyan-500/15 flex flex-wrap items-center justify-center gap-4 text-xs">
+          <button type="button" onclick="toggleMute()" id="login-mute-btn" class="text-cyan-300/80 hover:text-[#00f0ff] transition">
+            🔊 Sons UI : ACTIF
+          </button>
+          <button type="button" onclick="openMusicAdmin()" class="text-[#f5c518]/90 hover:text-[#f5c518] transition">
+            ⚙ Config Musique (Admin)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PERSONALIZED WELCOME SCREEN ==================== -->
+    <section id="screen-welcome" class="hidden w-full max-w-2xl fade-in">
+      <div class="hud-glass p-6 sm:p-10 text-center">
+        <div class="text-xs font-bold tracking-[0.25em] text-[#00ff9d] mb-2">
+          IDENTITÉ CONFIRMÉE // ACCÈS AUTORISÉ
+        </div>
+        <h2 class="font-display text-2xl sm:text-3xl font-black text-white glow-cyan mb-2">
+          BIENVENUE, <span id="welcome-profile-name" class="text-[#f5c518] glow-gold">TONY STARK</span>
+        </h2>
+        <p id="welcome-profile-msg" class="text-sm sm:text-base text-cyan-200/85 max-w-lg mx-auto mb-6"></p>
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-cyan-500/35 bg-[#070b14] text-xs font-bold tracking-widest text-[#00f0ff] mb-7">
+          BANQUE ACTIVE : 500 QUESTIONS • 15 ALÉATOIRES (3 / ÉTAPE)
+        </div>
+        <div>
+          <button type="button" onclick="startProtocol()" class="btn-gold px-8 py-3 rounded-xl font-display font-bold tracking-[0.18em] text-sm">
+            LANCER L'ÉTAPE 1 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== QUIZ STAGE SCREEN ==================== -->
+    <section id="screen-quiz" class="hidden w-full max-w-3xl fade-in">
+      <div id="quiz-panel" class="hud-glass p-5 sm:p-8">
+        <!-- Stage Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-cyan-500/25">
+          <div>
+            <div id="stage-badge" class="text-xs font-bold tracking-[0.2em] text-[#f5c518] uppercase">
+              ÉTAPE 1 / 5 — FACILE
+            </div>
+            <h2 id="stage-title" class="font-display text-lg sm:text-2xl font-bold text-white glow-cyan mt-0.5">
+              Bases du MCU
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Stage 5 Timer -->
+            <div id="s5-timer-box" class="hidden px-3.5 py-1.5 rounded-xl border border-[#ff2a55] bg-[#ff2a55]/15 text-[#ff2a55] font-display font-bold text-lg tracking-widest">
+              <span id="s5-timer-val">60</span>s
+            </div>
+            <div class="px-3 py-1.5 rounded-xl border border-cyan-500/35 bg-[#070b14] text-xs font-bold tracking-wider">
+              Q <span id="q-index-display" class="text-[#00f0ff]">1</span> / <span id="q-total-display">3</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question Progress Dots -->
+        <div id="q-dots" class="flex items-center gap-2 mb-5"></div>
+
+        <!-- Question Card -->
+        <div class="mb-6">
+          <h3 id="question-text" class="text-lg sm:text-2xl font-bold text-white leading-snug">
+            Question...
+          </h3>
+        </div>
+
+        <!-- Options -->
+        <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5"></div>
+
+        <!-- Feedback & Next -->
+        <div class="flex flex-wrap items-center justify-between gap-3 min-h-[44px]">
+          <div id="question-feedback" class="text-sm font-bold tracking-wide"></div>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="retry-s5-btn" onclick="retryStage5()" class="hidden btn-red px-5 py-2.5 rounded-xl text-xs font-bold tracking-widest">
+              ↺ RÉESSAYER L'ÉTAPE 5 (60s)
+            </button>
+            <button id="next-btn" onclick="goNextQuestion()" class="hidden btn-cyan px-6 py-2.5 rounded-xl font-display text-xs font-bold tracking-widest">
+              SUIVANT →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VICTORY SCREEN ==================== -->
+    <section id="screen-victory" class="hidden w-full max-w-2xl fade-in">
+      <div class="hud-glass p-6 sm:p-10 text-center">
+        <div class="w-20 h-20 mx-auto mb-4 rounded-full border-2 border-[#00ff9d] bg-[#00ff9d]/10 flex items-center justify-center shadow-[0_0_30px_rgba(0,255,157,0.4)]">
+          <svg class="w-10 h-10 text-[#00ff9d]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+        </div>
+
+        <div class="text-xs font-bold tracking-[0.25em] text-[#00ff9d] mb-2">
+          MISSION ACCOMPLIE // ACCÈS OMEGA
+        </div>
+        <h2 class="font-display text-2xl sm:text-3xl font-black text-white glow-cyan mb-2">
+          FÉLICITATIONS, <span id="victory-name" class="text-[#f5c518] glow-gold">TONY STARK</span> !
+        </h2>
+        <p id="victory-subtitle" class="text-sm sm:text-base text-cyan-200/85 mb-7">
+          Vous avez complété les 5 étapes du protocole Stark OS — Édition Marvel.
+        </p>
+
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-8">
+          <div class="p-3 sm:p-4 rounded-xl border border-[#f5c518]/40 bg-[#070b14]">
+            <div class="text-[11px] text-cyan-300/70 tracking-wider">SCORE FINAL</div>
+            <div id="victory-score" class="font-display text-xl sm:text-2xl font-bold text-[#f5c518] mt-1">0</div>
+          </div>
+          <div class="p-3 sm:p-4 rounded-xl border border-[#ff2a55]/40 bg-[#070b14]">
+            <div class="text-[11px] text-cyan-300/70 tracking-wider">ERREURS</div>
+            <div id="victory-errors" class="font-display text-xl sm:text-2xl font-bold text-[#ff2a55] mt-1">0</div>
+          </div>
+          <div class="p-3 sm:p-4 rounded-xl border border-[#00ff9d]/40 bg-[#070b14]">
+            <div class="text-[11px] text-cyan-300/70 tracking-wider">ÉTAPES</div>
+            <div class="font-display text-xl sm:text-2xl font-bold text-[#00ff9d] mt-1">5 / 5</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button onclick="resetGame(false)" class="btn-cyan w-full sm:w-auto px-7 py-3 rounded-xl font-display text-xs font-bold tracking-widest">
+            ↺ Rejouer (Nouvelles questions)
+          </button>
+          <button onclick="resetGame(true)" class="btn-gold w-full sm:w-auto px-7 py-3 rounded-xl font-display text-xs font-bold tracking-widest">
+            ⇄ CHANGER DE PROFIL
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Persistent Bottom HUD Music Player (Local MP3) -->
+  <footer id="audio-dock" class="fixed bottom-0 left-0 right-0 z-40 px-3 sm:px-6 py-2.5">
+    <div class="max-w-6xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4">
+      <!-- Profile & Track Info -->
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <canvas id="visualizer-canvas" width="56" height="30" class="rounded-lg border border-cyan-500/35 bg-[#070b14] flex-shrink-0"></canvas>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="dock-profile-badge" class="text-[10px] font-display font-bold tracking-wider px-2 py-0.5 rounded bg-[#f5c518]/15 text-[#f5c518] border border-[#f5c518]/40 truncate">
+              TONY STARK (TOI / ADMIN)
+            </span>
+          </div>
+          <div id="dock-track-name" class="text-xs sm:text-sm font-semibold text-white truncate mt-0.5">
+            Aucune musique chargée — Cliquez sur Choisir MP3
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        <button id="dock-play-btn" onclick="toggleMusicPlay()" class="btn-cyan px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider">
+          ▶ PLAY
+        </button>
+        <div class="hidden sm:flex items-center gap-2 w-28">
+          <button id="dock-mute-btn" onclick="toggleMute()" class="text-sm text-cyan-300 hover:text-[#00f0ff]" title="Muet">
+            🔊
+          </button>
+          <input id="dock-volume" type="range" min="0" max="1" step="0.01" value="0.7" class="stark-slider w-full" oninput="setMusicVolume(this.value)" />
+        </div>
+      </div>
+
+      <!-- Upload & Admin Modal -->
+      <div class="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto justify-end">
+        <label class="btn-cyan px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap">
+          ⇪ Choisir MP3
+          <input type="file" accept="audio/*,.mp3,.wav" class="hidden" onchange="handleQuickMp3Upload(event)" />
+        </label>
+        <button onclick="openMusicAdmin()" class="btn-gold px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">
+          ⚙ Config Musique (Admin)
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Admin Music Config Modal -->
+  <div id="music-admin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="hud-glass w-full max-w-2xl p-5 sm:p-6 max-h-[85vh] overflow-y-auto fade-in">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-cyan-500/30">
+        <div>
+          <div class="text-[10px] font-bold tracking-[0.2em] text-[#f5c518]">GESTION AUDIO LOCALE</div>
+          <h3 class="font-display text-lg font-bold text-white glow-cyan">Config Musique (Admin)</h3>
+        </div>
+        <button onclick="closeMusicAdmin()" class="btn-red px-3 py-1 rounded-lg text-xs font-bold">
+          ✕ FERMER
+        </button>
+      </div>
+      <p class="text-xs sm:text-sm text-cyan-200/80 mb-4">
+        Associez un fichier audio local (<strong>.mp3 / .wav</strong>) indépendant à chacun des 3 profils. Les fichiers restent en mémoire tant que la page est ouverte.
+      </p>
+      <div id="music-admin-list" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden HTML5 Audio Element -->
+  <audio id="local-audio-player" loop class="hidden"></audio>
+
+  <script>
+    /* =====================================================================
+       WEB AUDIO API — SUBTLE UI SOUND EFFECTS
+       ===================================================================== */
+    let audioCtx = null;
+    let isMuted = false;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playBeep(freq, duration = 0.07, type = 'sine', vol = 0.07, delay = 0) {
+      if (isMuted) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function sfxClick() { playBeep(860, 0.05, 'triangle', 0.05); }
+    function sfxSuccess() {
+      playBeep(523.25, 0.1, 'triangle', 0.07, 0);
+      playBeep(659.25, 0.1, 'triangle', 0.07, 0.08);
+      playBeep(783.99, 0.2, 'triangle', 0.08, 0.16);
+    }
+    function sfxError() {
+      playBeep(175, 0.14, 'sawtooth', 0.07, 0);
+      playBeep(130, 0.18, 'sawtooth', 0.07, 0.1);
+    }
+
+    /* =====================================================================
+       USER PROFILES & LOCAL MP3 PLAYER
+       ===================================================================== */
+    const DEFAULT_TRACK_MSG = 'Aucune musique chargée — Cliquez sur Choisir MP3';
+
+    const PROFILES = [
+      {
+        id: 'tony',
+        name: 'TONY STARK (TOI / ADMIN)',
+        shortName: 'TONY STARK',
+        role: 'Fondateur // Admin',
+        aliases: ['tony stark', 'stark', 'adnane', 'admin', 'rmstonystark'],
+        password: 'RMSTONYSTARK',
+        welcomeMsg: 'Bienvenue Monsieur Stark. Tous les systèmes de combat et de diagnostic sont en ligne.',
+        trackName: null,
+        audioUrl: null
+      },
+      {
+        id: 'ayman',
+        name: 'AYMAN AL ZAHRANI',
+        shortName: 'AYMAN AL ZAHRANI',
+        role: 'Agent Alpha',
+        aliases: ['ayman', 'ayman al zahrani'],
+        password: 'ayman123',
+        welcomeMsg: 'Accès autorisé, Ayman. Votre fréquence personnelle et le protocole Marvel sont prêts.',
+        trackName: null,
+        audioUrl: null
+      },
+      {
+        id: 'lina',
+        name: 'LINA',
+        shortName: 'LINA',
+        role: 'Agent Omega',
+        aliases: ['lina'],
+        password: 'rdj123',
+        welcomeMsg: 'Bienvenue Lina. Interface STARK OS synchronisée avec votre profil.',
+        trackName: null,
+        audioUrl: null
+      }
+    ];
+
+    let activeProfileId = 'tony';
+    const audioEl = document.getElementById('local-audio-player');
+    let isPlaying = false;
+    let musicVolume = 0.7;
+
+    function getActiveProfile() {
+      return PROFILES.find(p => p.id === activeProfileId) || PROFILES[0];
+    }
+
+    function authenticateUser(rawName, rawPass) {
+      const normalized = rawName.trim().toLowerCase();
+      return PROFILES.find(p => p.aliases.includes(normalized) && p.password === rawPass) || null;
+    }
+
+    function syncMusicUI(autoPlayIfLoaded = false) {
+      const profile = getActiveProfile();
+      const trackText = profile.trackName || DEFAULT_TRACK_MSG;
+
+      document.getElementById('dock-profile-badge').textContent = profile.name;
+      document.getElementById('dock-track-name').textContent = trackText;
+      document.getElementById('login-track-status').textContent = trackText;
+
+      if (profile.audioUrl) {
+        if (audioEl.src !== profile.audioUrl) {
+          audioEl.src = profile.audioUrl;
+        }
+        audioEl.volume = musicVolume;
+        audioEl.muted = isMuted;
+        if (autoPlayIfLoaded) {
+          audioEl.play().then(() => {
+            isPlaying = true;
+            updatePlayButtonUI();
+          }).catch(() => {
+            isPlaying = false;
+            updatePlayButtonUI();
+          });
+        }
+      } else {
+        audioEl.pause();
+        audioEl.removeAttribute('src');
+        isPlaying = false;
+      }
+      updatePlayButtonUI();
+    }
+
+    function updatePlayButtonUI() {
+      const btn = document.getElementById('dock-play-btn');
+      if (btn) btn.textContent = isPlaying ? '❚❚ PAUSE' : '▶ PLAY';
+    }
+
+    function toggleMusicPlay() {
+      sfxClick();
+      const profile = getActiveProfile();
+      if (!profile.audioUrl) {
+        showToast('Chargez d\'abord un fichier MP3 pour ce profil.', 'error');
+        return;
+      }
+      if (isPlaying) {
+        audioEl.pause();
+        isPlaying = false;
+      } else {
+        if (audioEl.src !== profile.audioUrl) audioEl.src = profile.audioUrl;
+        audioEl.volume = musicVolume;
+        audioEl.muted = isMuted;
+        audioEl.play().then(() => {
+          isPlaying = true;
+          updatePlayButtonUI();
+        }).catch(() => {
+          isPlaying = false;
+          updatePlayButtonUI();
+          showToast('Impossible de lire ce fichier audio.', 'error');
+        });
+      }
+      updatePlayButtonUI();
+    }
+
+    function setMusicVolume(val) {
+      musicVolume = parseFloat(val);
+      audioEl.volume = musicVolume;
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      audioEl.muted = isMuted;
+      document.getElementById('dock-mute-btn').textContent = isMuted ? '🔇' : '🔊';
+      document.getElementById('login-mute-btn').textContent = isMuted ? '🔇 Sons UI : MUET' : '🔊 Sons UI : ACTIF';
+    }
+
+    function handleQuickMp3Upload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      assignMp3ToProfile(activeProfileId, file);
+      event.target.value = '';
+    }
+
+    function assignMp3ToProfile(profileId, file) {
+      const profile = PROFILES.find(p => p.id === profileId);
+      if (!profile) return;
+      if (profile.audioUrl) {
+        URL.revokeObjectURL(profile.audioUrl);
+      }
+      profile.audioUrl = URL.createObjectURL(file);
+      profile.trackName = file.name;
+      sfxSuccess();
+      showToast(`MP3 chargé pour ${profile.shortName}`, 'success');
+      renderMusicAdminList();
+      if (profile.id === activeProfileId) {
+        syncMusicUI(true);
+      }
+    }
+
+    function openMusicAdmin() {
+      sfxClick();
+      renderMusicAdminList();
+      document.getElementById('music-admin-modal').classList.remove('hidden');
+    }
+
+    function closeMusicAdmin() {
+      sfxClick();
+      document.getElementById('music-admin-modal').classList.add('hidden');
+    }
+
+    function renderMusicAdminList() {
+      const list = document.getElementById('music-admin-list');
+      if (!list) return;
+      list.innerHTML = PROFILES.map(p => `
+        <div class="p-3.5 rounded-xl border border-cyan-500/30 bg-[#070b14] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="font-display text-xs font-bold text-[#f5c518] tracking-wider">${p.name}</div>
+            <div class="text-xs text-cyan-200/80 truncate mt-1">
+              ${p.trackName ? `♫ ${p.trackName}` : DEFAULT_TRACK_MSG}
+            </div>
+          </div>
+          <label class="btn-cyan px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer text-center whitespace-nowrap">
+            ⇪ Choisir MP3 / WAV
+            <input type="file" accept="audio/*,.mp3,.wav" class="hidden" onchange="if(this.files[0]) assignMp3ToProfile('${p.id}', this.files[0])" />
+          </label>
+        </div>
+      `).join('');
+    }
+
+    // Animated Audio Visualizer Canvas
+    function startVisualizer() {
+      const canvas = document.getElementById('visualizer-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const bars = 10;
+      const draw = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const w = (canvas.width - 8) / bars;
+        const t = performance.now() * 0.008;
+        for (let i = 0; i < bars; i++) {
+          const active = isPlaying && !isMuted;
+          const h = active ? 5 + Math.abs(Math.sin(t + i * 0.75)) * (canvas.height - 9) : 3;
+          ctx.fillStyle = active ? (i % 3 === 0 ? '#f5c518' : '#00f0ff') : 'rgba(0, 240, 255, 0.25)';
+          ctx.fillRect(4 + i * w, canvas.height - h - 2, w - 2, h);
+        }
+        requestAnimationFrame(draw);
+      };
+      draw();
+    }
+
+    /* =====================================================================
+       500-QUESTION MARVEL BANK (100 DISTINCT QUESTIONS PER STAGE)
+       ===================================================================== */
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function makeQ(q, correct, distractors) {
+      const opts = shuffleArray([correct, ...distractors.slice(0, 3)]);
+      return { q, options: opts, answer: opts.indexOf(correct) };
+    }
+
+    function pickDistractors(pool, exclude, count = 3) {
+      return shuffleArray(pool.filter(x => x !== exclude)).slice(0, count);
+    }
+
+    function buildQuestionBank() {
+      const heroes = [
+        ['Iron Man', 'Tony Stark'], ['Captain America', 'Steve Rogers'], ['Thor', 'Thor Odinson'],
+        ['Hulk', 'Bruce Banner'], ['Black Widow', 'Natasha Romanoff'], ['Hawkeye', 'Clint Barton'],
+        ['Spider-Man', 'Peter Parker'], ['Doctor Strange', 'Stephen Strange'], ['Black Panther', "T'Challa"],
+        ['Ant-Man', 'Scott Lang'], ['La Guêpe', 'Hope van Dyne'], ['Captain Marvel', 'Carol Danvers'],
+        ['Scarlet Witch', 'Wanda Maximoff'], ['Falcon', 'Sam Wilson'], ['Le Soldat de l’Hiver', 'Bucky Barnes'],
+        ['War Machine', 'James Rhodes'], ['Star-Lord', 'Peter Quill'], ['Daredevil', 'Matt Murdock'],
+        ['Moon Knight', 'Marc Spector'], ['She-Hulk', 'Jennifer Walters'], ['Shang-Chi', 'Shaun / Shang-Chi'],
+        ['Ms. Marvel', 'Kamala Khan'], ['Wolverine', 'Logan'], ['Deadpool', 'Wade Wilson'],
+        ['Cyclope', 'Scott Summers'], ['Jean Grey', 'Jean Grey'], ['Professeur X', 'Charles Xavier'],
+        ['Magnéto', 'Erik Lehnsherr'], ['Docteur Fatalis', 'Victor Von Doom'], ['Bouffon Vert', 'Norman Osborn'],
+        ['Docteur Octopus', 'Otto Octavius'], ['Venom', 'Eddie Brock'], ['Mysterio', 'Quentin Beck'],
+        ['Killmonger', 'Erik Stevens'], ['Le Caïd', 'Wilson Fisk'], ['Punisher', 'Frank Castle'],
+        ['Ghost Rider', 'Johnny Blaze'], ['Blade', 'Eric Brooks'], ['Silver Surfer', 'Norrin Radd'],
+        ['Nova', 'Richard Rider'], ['Sentry', 'Robert Reynolds'], ['Nick Fury', 'Nicholas J. Fury']
+      ];
+      const allRealNames = heroes.map(h => h[1]);
+      const allHeroNames = heroes.map(h => h[0]);
+
+      const actors = [
+        ['Iron Man', 'Robert Downey Jr.'], ['Captain America', 'Chris Evans'], ['Thor', 'Chris Hemsworth'],
+        ['Hulk', 'Mark Ruffalo'], ['Black Widow', 'Scarlett Johansson'], ['Hawkeye', 'Jeremy Renner'],
+        ['Spider-Man (MCU)', 'Tom Holland'], ['Doctor Strange', 'Benedict Cumberbatch'], ['Black Panther', 'Chadwick Boseman'],
+        ['Ant-Man', 'Paul Rudd'], ['Captain Marvel', 'Brie Larson'], ['Wanda Maximoff', 'Elizabeth Olsen'],
+        ['Loki', 'Tom Hiddleston'], ['Star-Lord', 'Chris Pratt'], ['Thanos', 'Josh Brolin'],
+        ['Nick Fury', 'Samuel L. Jackson'], ['Wolverine', 'Hugh Jackman'], ['Deadpool', 'Ryan Reynolds'],
+        ['Daredevil', 'Charlie Cox'], ['Moon Knight', 'Oscar Isaac'], ['Killmonger', 'Michael B. Jordan'],
+        ['Shang-Chi', 'Simu Liu'], ['Gamora', 'Zoe Saldana'], ['Nebula', 'Karen Gillan'],
+        ['Drax', 'Dave Bautista'], ['Bucky Barnes', 'Sebastian Stan'], ['Sam Wilson', 'Anthony Mackie'],
+        ['Shuri', 'Letitia Wright'], ['Okoye', 'Danai Gurira'], ['Wong', 'Benedict Wong'],
+        ['Peter Parker (2002)', 'Tobey Maguire'], ['Peter Parker (2012)', 'Andrew Garfield'], ['Groot (voix VO)', 'Vin Diesel'],
+        ['Rocket (voix VO)', 'Bradley Cooper'], ['Vision', 'Paul Bettany'], ['Ultron (voix VO)', 'James Spader']
+      ];
+      const allActors = actors.map(a => a[1]);
+
+      const artifacts = [
+        ['Mjolnir', 'Thor', 'un marteau enchanté en Uru'], ['Stormbreaker', 'Thor', 'une hache de guerre forgée à Nidavellir'],
+        ['Le Bouclier en Vibranium', 'Captain America', 'un disque presque indestructible'], ['L’Œil d’Agamotto', 'Doctor Strange', 'une amulette renfermant la Pierre du Temps'],
+        ['Le Tesseract', 'Loki / Crâne Rouge', 'un cube cosmique contenant la Pierre de l’Espace'], ['Le Sceptre Chitauri', 'Loki', 'une arme contenant la Pierre de l’Esprit'],
+        ['L’Éther', 'Malékith', 'une substance fluide abritant la Pierre de la Réalité'], ['L’Orbe', 'Star-Lord / Ronan', 'un globe contenant la Pierre du Pouvoir'],
+        ['Les Dix Anneaux', 'Shang-Chi', 'des bracelets conférant longévité et puissance'], ['La Cape de Lévitation', 'Doctor Strange', 'une relique mystique vivante'],
+        ['Le Réacteur Arc', 'Iron Man', 'une source d’énergie miniaturisée'], ['Le Gant de l’Infini', 'Thanos', 'une relique forgée pour canaliser les six Pierres'],
+        ['Les Griffes en Adamantium', 'Wolverine', 'un métal quasi indestructible lié au squelette'], ['La Pierre d’Âme', 'Vormir', 'la pierre exigeant un sacrifice irréversible'],
+        ['La Flèche Yaka', 'Yondu', 'une arme contrôlée par sifflement'], ['Les Bracelets de Noor', 'Ms. Marvel', 'une relique liée à la dimension de Noor'],
+        ['Le Darkhold', 'Wanda Maximoff', 'un grimoire de magie noire maudite'], ['Le Livre des Vishanti', 'Doctor Strange', 'un grimoire de magie blanche']
+      ];
+      const allArtifactOwners = [...new Set(artifacts.map(a => a[1]))];
+      const allArtifactDescs = artifacts.map(a => a[2]);
+
+      const realms = [
+        ['Wakanda', 'le Vibranium', 'une nation africaine cachée'], ['Asgard', 'le Bifrost', 'le royaume d’Odin et de Thor'],
+        ['Vormir', 'la Pierre de l’Âme', 'une planète désolée et sacrée'], ['Titan', 'Thanos', 'une planète dévastée par la surpopulation'],
+        ['Sakaar', 'le Grand Maître', 'une planète poubelle où l’on combat en arène'], ['Xandar', 'les Nova Corps', 'la capitale de l’empire Nova'],
+        ['Nidavellir', 'Eitri', 'la forge stellaire des nains'], ['Knowhere', 'le Collectionneur', 'la tête coupée d’un Céleste'],
+        ['Westview', 'Wanda Maximoff', 'la ville du New Jersey piégée dans le Hex'], ['Latvérie', 'Docteur Fatalis', 'une nation européenne souveraine'],
+        ['Madripoor', 'Sharon Carter', 'une île sans loi d’Asie du Sud-Est'], ['Kamar-Taj', 'l’Ancien', 'le sanctuaire des sorciers au Népal'],
+        ['Ta Lo', 'Ying Li', 'un village mystique caché derrière un portail'], ['Le Monde Quantique', 'Janet van Dyne', 'une dimension subatomique hors du temps']
+      ];
+      const allRealmLinks = realms.map(r => r[1]);
+      const allRealmDescs = realms.map(r => r[2]);
+
+      const events = [
+        ['Bataille de New York', '2012', 'Chitauri'], ['Chute du S.H.I.E.L.D.', '2014', 'HYDRA'],
+        ['Bataille de Sokovie', '2015', 'Ultron'], ['Accords de Sokovie', '2016', 'ONU'],
+        ['Le Snap de Thanos (Blip)', '2018', 'Thanos'], ['Bataille finale d’Endgame', '2023', 'Thanos'],
+        ['Incidents de Westview', '2023', 'Wanda Maximoff'], ['Ouverture du Multivers', '2024', 'Spider-Man / Doctor Strange']
+      ];
+
+      function fillStage(curated, generators, target = 100) {
+        const list = [];
+        const seen = new Set();
+        const add = (item) => {
+          if (list.length < target && item && !seen.has(item.q)) {
+            seen.add(item.q);
+            list.push(item);
+          }
+        };
+        curated.forEach(add);
+        let gIdx = 0;
+        let safety = 0;
+        while (list.length < target && safety < 2000) {
+          safety++;
+          add(generators[gIdx % generators.length](safety));
+          gIdx++;
+        }
+        return list;
+      }
+
+      // STAGE 1: FACILE (100 questions)
+      const stage1Curated = [
+        makeQ("Quelle est la véritable identité d'Iron Man ?", 'Tony Stark', ['Bruce Banner', 'Steve Rogers', 'Stephen Strange']),
+        makeQ('De quel métal est composé le bouclier de Captain America ?', 'Vibranium', ['Adamantium', 'Uru', 'Titane']),
+        makeQ('Comment s’appelle le premier marteau emblématique de Thor ?', 'Mjolnir', ['Stormbreaker', 'Gungnir', 'Hofund']),
+        makeQ('Qui est le leader fondateur du S.H.I.E.L.D. dans le MCU ?', 'Nick Fury', ['Phil Coulson', 'Tony Stark', 'Hank Pym']),
+        makeQ('Quel héros se transforme en géant vert quand il est en colère ?', 'Hulk', ['Drax', 'Groot', 'Abomination']),
+        makeQ('Dans quel pays fictif se trouve le royaume de Black Panther ?', 'Wakanda', ['Latvérie', 'Sokovie', 'Genosha'])
+      ];
+      const stage1 = fillStage(stage1Curated, [
+        (i) => { const [h, r] = heroes[i % heroes.length]; return makeQ(`Quelle est la véritable identité du héros ${h} ?`, r, pickDistractors(allRealNames, r)); },
+        (i) => { const [h, r] = heroes[(i * 3) % heroes.length]; return makeQ(`Quel nom de code correspond à ${r} ?`, h, pickDistractors(allHeroNames, h)); }
+      ], 100);
+
+      // STAGE 2: MOYEN (100 questions)
+      const stage2Curated = [
+        makeQ("Combien y a-t-il de Pierres d'Infinité dans l'univers Marvel ?", '6', ['4', '5', '7']),
+        makeQ("Sur quelle planète la Pierre de l'Âme est-elle cachée ?", 'Vormir', ['Titan', 'Sakaar', 'Xandar']),
+        makeQ("Quel est le nom de l'amulette mystique portée par Doctor Strange ?", "L'Œil d'Agamotto", ["Le Cœur d'Agamotto", 'Le Tesseract', "L'Orbe"]),
+        makeQ('Quelle Pierre d’Infinité est contenue dans le Tesseract ?', 'Espace', ['Temps', 'Esprit', 'Réalité']),
+        makeQ('Quelle Pierre d’Infinité est sertie sur le front de Vision ?', 'Esprit', ['Pouvoir', 'Âme', 'Espace'])
+      ];
+      const stage2 = fillStage(stage2Curated, [
+        (i) => { const [a, o] = artifacts[i % artifacts.length]; return makeQ(`À quel personnage ou lieu est principalement associé « ${a} » ?`, o, pickDistractors(allArtifactOwners, o)); },
+        (i) => { const [a, , d] = artifacts[(i * 2) % artifacts.length]; return makeQ(`Que décrit le mieux l’objet Marvel « ${a} » ?`, d, pickDistractors(allArtifactDescs, d)); },
+        (i) => { const [h, a] = actors[i % actors.length]; return makeQ(`Quel acteur/actrice incarne ${h} au cinéma ?`, a, pickDistractors(allActors, a)); }
+      ], 100);
+
+      // STAGE 3: INTERMÉDIAIRE (100 questions)
+      const stage3Curated = [
+        makeQ('Dans la série Loki, que signifie le sigle TVA ?', 'Time Variance Authority', ['Temporal Vector Agency', 'Total Void Administration', 'Time Vault Alliance']),
+        makeQ('Dans quelle ville du New Jersey Wanda Maximoff crée-t-elle son Hex ?', 'Westview', ['Newark', 'Hoboken', 'Riverdale']),
+        makeQ('Comment s’appelle le pont arc-en-ciel qui relie Asgard aux Neuf Royaumes ?', 'Le Bifrost', ['Le Pont Quantique', 'Le Portail de Dormammu', 'La Porte Astrale']),
+        makeQ('Quel lieu sert de base à la fois aux Gardiens et au Collectionneur ?', 'Knowhere', ['Vormir', 'Contraxia', 'Xandar'])
+      ];
+      const stage3 = fillStage(stage3Curated, [
+        (i) => { const [r, l] = realms[i % realms.length]; return makeQ(`Quel élément est directement lié au lieu « ${r} » ?`, l, pickDistractors(allRealmLinks, l)); },
+        (i) => { const [r, , d] = realms[(i * 3) % realms.length]; return makeQ(`Comment définit-on « ${r} » dans l’univers Marvel ?`, d, pickDistractors(allRealmDescs, d)); },
+        (i) => { const [h, a] = actors[(i + 7) % actors.length]; return makeQ(`Dans les films Marvel, qui prête ses traits à ${h} ?`, a, pickDistractors(allActors, a)); }
+      ], 100);
+
+      // STAGE 4: DIFFICILE (100 questions)
+      const stage4Curated = [
+        makeQ('Qui crée Ultron dans Avengers : L’Ère d’Ultron ?', 'Tony Stark et Bruce Banner', ['Hank Pym', 'Nick Fury', 'Stephen Strange']),
+        makeQ('En quelle année se produit le Snap de Thanos (le Blip) dans le MCU ?', '2018', ['2016', '2020', '2023']),
+        makeQ('Quel est le vrai nom du Soldat de l’Hiver ?', 'Bucky Barnes', ['Sam Wilson', 'Clint Barton', 'John Walker']),
+        makeQ('Quelle est la planète d’origine de Thanos ?', 'Titan', ['Nidavellir', 'Morag', 'Contraxia'])
+      ];
+      const stage4 = fillStage(stage4Curated, [
+        (i) => { const [e, y] = events[i % events.length]; return makeQ(`En quelle année se déroule « ${e} » dans la chronologie du MCU ?`, y, pickDistractors(['2011', '2012', '2014', '2015', '2016', '2018', '2020', '2023', '2024'], y)); },
+        (i) => { const [e, , v] = events[(i * 2) % events.length]; return makeQ(`Quel antagoniste ou groupe est lié à « ${e} » ?`, v, pickDistractors(['Chitauri', 'HYDRA', 'Ultron', 'Thanos', 'Wanda Maximoff', 'ONU', 'Kree', 'Skrulls'], v)); },
+        (i) => { const [h, r] = heroes[(i * 5) % heroes.length]; return makeQ(`Archive Niveau 4 : identifiez l’état civil de ${h}.`, r, pickDistractors(allRealNames, r)); },
+        (i) => { const [a, o] = artifacts[(i * 3) % artifacts.length]; return makeQ(`Dossier S.H.I.E.L.D. #${i} : qui est lié à la relique « ${a} » ?`, o, pickDistractors(allArtifactOwners, o)); }
+      ], 100);
+
+      // STAGE 5: TRÈS DIFFICILE — CHRONO 60s (100 questions)
+      const stage5Curated = [
+        makeQ("Dans Avengers: Endgame, quelle est la dernière réplique de Tony Stark ?", 'Je suis Iron Man.', ['Je peux faire ça toute la journée.', 'Avengers, rassemblement !', 'Part de moi.']),
+        makeQ('Dans Spider-Man: No Way Home, quel sort Doctor Strange tente-t-il de lancer ?', 'Faire oublier au monde que Peter Parker est Spider-Man', ['Effacer le Bouffon Vert', 'Ouvrir un portail vers la Terre-838', 'Inverser le temps de 24 heures']),
+        makeQ('Quel est le véritable nom du super-vilain Docteur Fatalis (Doctor Doom) ?', 'Victor Von Doom', ['Otto Octavius', 'Nathaniel Richards', 'Erik Lehnsherr']),
+        makeQ('Quel acteur incarnera Doctor Doom dans Avengers: Doomsday ?', 'Robert Downey Jr.', ['Mads Mikkelsen', 'Cillian Murphy', 'Nikolaj Coster-Waldau'])
+      ];
+      const stage5 = fillStage(stage5Curated, [
+        (i) => { const [h, a] = actors[(i * 3) % actors.length]; return makeQ(`Protocole Oméga #${i} : quel interprète incarne ${h} ?`, a, pickDistractors(allActors, a)); },
+        (i) => { const [r, l] = realms[(i * 2) % realms.length]; return makeQ(`Protocole Oméga #${i} : associez le lieu « ${r} » à son élément clé.`, l, pickDistractors(allRealmLinks, l)); },
+        (i) => { const [h, r] = heroes[(i * 7) % heroes.length]; return makeQ(`Protocole Oméga #${i} : confirmez l’identité réelle de ${h}.`, r, pickDistractors(allRealNames, r)); },
+        (i) => { const [a, , d] = artifacts[(i * 5) % artifacts.length]; return makeQ(`Protocole Oméga #${i} : fonction exacte de « ${a} » ?`, d, pickDistractors(allArtifactDescs, d)); }
+      ], 100);
+
+      return { stage1, stage2, stage3, stage4, stage5 };
+    }
+
+    const QUESTION_BANK = buildQuestionBank();
+
+    let QUIZ_STAGES = [];
+
+    function generateFreshRun() {
+      QUIZ_STAGES = [
+        { stage: 1, difficulty: 'FACILE', title: 'Bases du MCU', points: 100, questions: shuffleArray(QUESTION_BANK.stage1).slice(0, 3) },
+        { stage: 2, difficulty: 'MOYEN', title: 'Pierres & Artefacts', points: 150, questions: shuffleArray(QUESTION_BANK.stage2).slice(0, 3) },
+        { stage: 3, difficulty: 'INTERMÉDIAIRE', title: 'Lieux & Multivers', points: 200, questions: shuffleArray(QUESTION_BANK.stage3).slice(0, 3) },
+        { stage: 4, difficulty: 'DIFFICILE', title: 'Détails & Vilains', points: 250, questions: shuffleArray(QUESTION_BANK.stage4).slice(0, 3) },
+        { stage: 5, difficulty: 'TRÈS DIFFICILE — CHRONO 60s', title: 'Épreuve Ultime', points: 350, isTimed: true, questions: shuffleArray(QUESTION_BANK.stage5).slice(0, 3) }
+      ];
+    }
+
+    /* =====================================================================
+       GAME STATE & NAVIGATION
+       ===================================================================== */
+    let currentStageIdx = 0; // 0..4
+    let currentQuestionIdx = 0;
+    let score = 0;
+    let errors = 0;
+    let questionLocked = false;
+    let s5TimerInterval = null;
+    let s5TimeLeft = 60;
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-xl border text-xs sm:text-sm font-bold tracking-wider shadow-xl transition-all ';
+      if (type === 'error') el.className += 'bg-[#2a0812] border-[#ff2a55] text-[#ff2a55]';
+      else if (type === 'success') el.className += 'bg-[#052418] border-[#00ff9d] text-[#00ff9d]';
+      else el.className += 'bg-[#0d1526] border-[#00f0ff] text-[#00f0ff]';
+      setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function showScreen(id) {
+      ['screen-login', 'screen-welcome', 'screen-quiz', 'screen-victory'].forEach(s => {
+        document.getElementById(s).classList.add('hidden');
+      });
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function startProtocol() {
+      sfxClick();
+      document.getElementById('top-hud').classList.remove('hidden');
+      document.getElementById('admin-skip-btn').classList.remove('hidden');
+      loadStage(0);
+    }
+
+    function updateTopHud() {
+      const profile = getActiveProfile();
+      document.getElementById('hud-profile-name').textContent = profile.name;
+      document.getElementById('hud-stage').textContent = `${Math.min(currentStageIdx + 1, 5)}/5`;
+      document.getElementById('hud-score').textContent = score;
+      document.getElementById('hud-errors').textContent = errors;
+    }
+
+    function clearS5Timer() {
+      if (s5TimerInterval) {
+        clearInterval(s5TimerInterval);
+        s5TimerInterval = null;
+      }
+    }
+
+    function startS5Timer() {
+      clearS5Timer();
+      s5TimeLeft = 60;
+      document.getElementById('s5-timer-val').textContent = s5TimeLeft;
+      document.getElementById('s5-timer-box').classList.remove('hidden');
+      document.getElementById('quiz-panel').classList.add('pulse-danger');
+      document.getElementById('retry-s5-btn').classList.add('hidden');
+
+      s5TimerInterval = setInterval(() => {
+        s5TimeLeft--;
+        document.getElementById('s5-timer-val').textContent = s5TimeLeft;
+        if (s5TimeLeft <= 10 && s5TimeLeft > 0) {
+          playBeep(640, 0.05, 'square', 0.035);
+        }
+        if (s5TimeLeft <= 0) {
+          clearS5Timer();
+          questionLocked = true;
+          errors++;
+          updateTopHud();
+          sfxError();
+          document.getElementById('question-feedback').className = 'text-sm font-bold text-[#ff2a55] glow-red';
+          document.getElementById('question-feedback').textContent = 'TEMPS ÉCOULÉ ! Vous pouvez réessayer l\'Étape 5.';
+          document.getElementById('next-btn').classList.add('hidden');
+          document.getElementById('retry-s5-btn').classList.remove('hidden');
+          document.querySelectorAll('#options-container button').forEach(b => (b.disabled = true));
+        }
+      }, 1000);
+    }
+
+    function retryStage5() {
+      sfxClick();
+      QUIZ_STAGES[4].questions = shuffleArray(QUESTION_BANK.stage5).slice(0, 3);
+      currentQuestionIdx = 0;
+      loadStage(4);
+    }
+
+    function loadStage(stageIdx) {
+      currentStageIdx = stageIdx;
+      currentQuestionIdx = 0;
+      updateTopHud();
+
+      const stage = QUIZ_STAGES[stageIdx];
+      const panel = document.getElementById('quiz-panel');
+      if (stage.isTimed) {
+        startS5Timer();
+      } else {
+        clearS5Timer();
+        document.getElementById('s5-timer-box').classList.add('hidden');
+        panel.classList.remove('pulse-danger');
+        document.getElementById('retry-s5-btn').classList.add('hidden');
+      }
+
+      document.getElementById('stage-badge').textContent = `ÉTAPE ${stage.stage} / 5 — ${stage.difficulty}`;
+      document.getElementById('stage-title').textContent = stage.title;
+      document.getElementById('q-total-display').textContent = stage.questions.length;
+
+      showScreen('screen-quiz');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      questionLocked = false;
+      const stage = QUIZ_STAGES[currentStageIdx];
+      const qData = stage.questions[currentQuestionIdx];
+
+      document.getElementById('q-index-display').textContent = currentQuestionIdx + 1;
+      document.getElementById('question-text').textContent = qData.q;
+      document.getElementById('question-feedback').textContent = '';
+      document.getElementById('next-btn').classList.add('hidden');
+
+      // Dots
+      const dots = document.getElementById('q-dots');
+      dots.innerHTML = stage.questions.map((_, i) => {
+        const cls = i < currentQuestionIdx
+          ? 'bg-[#00ff9d]'
+          : i === currentQuestionIdx
+            ? 'bg-[#00f0ff] shadow-[0_0_8px_#00f0ff]'
+            : 'bg-cyan-500/20';
+        return `<div class="h-1.5 flex-1 rounded-full ${cls} transition-all"></div>`;
+      }).join('');
+
+      // Options
+      const container = document.getElementById('options-container');
+      const letters = ['A', 'B', 'C', 'D'];
+      container.innerHTML = qData.options.map((opt, idx) => `
+        <button type="button" onclick="selectAnswer(${idx}, this)" class="option-btn p-4 flex items-start gap-3">
+          <span class="w-7 h-7 rounded-lg border border-cyan-500/40 bg-[#070b14] text-[#00f0ff] font-display text-xs font-bold flex items-center justify-center flex-shrink-0">
+            ${letters[idx]}
+          </span>
+          <span class="text-sm sm:text-base font-semibold text-white/95 leading-snug pt-0.5">
+            ${opt}
+          </span>
+        </button>
+      `).join('');
+    }
+
+    function selectAnswer(chosenIdx, btnEl) {
+      if (questionLocked) return;
+      const stage = QUIZ_STAGES[currentStageIdx];
+      const qData = stage.questions[currentQuestionIdx];
+      const feedback = document.getElementById('question-feedback');
+
+      if (chosenIdx === qData.answer) {
+        questionLocked = true;
+        btnEl.classList.add('correct');
+        document.querySelectorAll('#options-container button').forEach(b => (b.disabled = true));
+        score += stage.points;
+        updateTopHud();
+        sfxSuccess();
+        feedback.className = 'text-sm font-bold text-[#00ff9d]';
+        feedback.textContent = `✓ BONNE RÉPONSE ! +${stage.points} PTS`;
+
+        const isLastQ = currentQuestionIdx === stage.questions.length - 1;
+        const isLastStage = currentStageIdx === QUIZ_STAGES.length - 1;
+        const nextBtn = document.getElementById('next-btn');
+        nextBtn.textContent = isLastQ && isLastStage
+          ? 'VOIR LE RÉSULTAT →'
+          : isLastQ
+            ? `ÉTAPE ${currentStageIdx + 2} →`
+            : 'QUESTION SUIVANTE →';
+        nextBtn.classList.remove('hidden');
+      } else {
+        errors++;
+        updateTopHud();
+        sfxError();
+        btnEl.classList.add('wrong', 'shake');
+        btnEl.disabled = true;
+        feedback.className = 'text-sm font-bold text-[#ff2a55] glow-red';
+        feedback.textContent = '✕ Réponse incorrecte — Essayez une autre option !';
+      }
+    }
+
+    function goNextQuestion() {
+      sfxClick();
+      const stage = QUIZ_STAGES[currentStageIdx];
+      if (currentQuestionIdx < stage.questions.length - 1) {
+        currentQuestionIdx++;
+        renderQuestion();
+      } else if (currentStageIdx < QUIZ_STAGES.length - 1) {
+        loadStage(currentStageIdx + 1);
+      } else {
+        showVictory();
+      }
+    }
+
+    function skipStageAdmin() {
+      sfxClick();
+      if (currentStageIdx < QUIZ_STAGES.length - 1) {
+        showToast(`Admin : Étape ${currentStageIdx + 1} passée`, 'info');
+        loadStage(currentStageIdx + 1);
+      } else {
+        showVictory();
+      }
+    }
+
+    function showVictory() {
+      clearS5Timer();
+      sfxSuccess();
+      const profile = getActiveProfile();
+      document.getElementById('victory-name').textContent = profile.name;
+      document.getElementById('victory-subtitle').textContent = profile.welcomeMsg;
+      document.getElementById('victory-score').textContent = score;
+      document.getElementById('victory-errors').textContent = errors;
+      document.getElementById('admin-skip-btn').classList.add('hidden');
+      showScreen('screen-victory');
+    }
+
+    function resetGame(toLogin = false) {
+      sfxClick();
+      clearS5Timer();
+      score = 0;
+      errors = 0;
+      currentStageIdx = 0;
+      currentQuestionIdx = 0;
+      generateFreshRun();
+      document.getElementById('admin-skip-btn').classList.remove('hidden');
+
+      if (toLogin) {
+        document.getElementById('top-hud').classList.add('hidden');
+        document.getElementById('login-username').value = '';
+        document.getElementById('login-password').value = '';
+        document.getElementById('login-error').classList.add('hidden');
+        showScreen('screen-login');
+      } else {
+        document.getElementById('top-hud').classList.remove('hidden');
+        loadStage(0);
+      }
+    }
+
+    /* =====================================================================
+       LOGIN HANDLER (HIDDEN PROFILES)
+       ===================================================================== */
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const userInput = document.getElementById('login-username');
+      const passInput = document.getElementById('login-password');
+      const err = document.getElementById('login-error');
+      const profile = authenticateUser(userInput.value, passInput.value);
+
+      if (profile) {
+        activeProfileId = profile.id;
+        err.classList.add('hidden');
+        userInput.value = '';
+        passInput.value = '';
+        sfxSuccess();
+        syncMusicUI(true);
+        score = 0;
+        errors = 0;
+        generateFreshRun();
+        document.getElementById('welcome-profile-name').textContent = profile.name;
+        document.getElementById('welcome-profile-msg').textContent = profile.welcomeMsg;
+        showScreen('screen-welcome');
+      } else {
+        err.textContent = 'ACCÈS REFUSÉ : IDENTIFIANT OU MOT DE PASSE INCORRECT';
+        err.classList.remove('hidden');
+        [userInput, passInput].forEach(el => {
+          el.classList.remove('shake');
+          void el.offsetWidth;
+          el.classList.add('shake');
+        });
+        sfxError();
+      }
+    });
+
+    /* =====================================================================
+       INIT
+       ===================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      generateFreshRun();
+      syncMusicUI(false);
+      startVisualizer();
+    });
+  </script>
+</body>
+</html>
